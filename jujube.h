@@ -3646,6 +3646,16 @@ private:
     }
 
     bool stmt_if(VARIANT* p){
+        // `if then` 缺少条件表达式时，p 指向 VM 栈顶，p + 1 已越过 m_s.size()。
+        // 这个位置仍在预留容量内，但对象尚未构造，读取它可能得到任意值或悬空指针。
+        // 因此先检查条件操作数是否存在；缺少时走正常错误路径，不读取该槽位。
+        if(p >= &m_s.back()){
+            m_err->m_hr = DISP_E_TYPEMISMATCH;
+            m_mode = &CProcessor::clock_throw_;
+            --m_pc;
+            return false;
+        }
+
         VARIANT* pv = p+1;
 
         if(pv->vt == (VT_BYREF|VT_VARIANT)) pv = pv->pvarVal;
