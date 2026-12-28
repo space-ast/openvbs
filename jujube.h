@@ -3646,6 +3646,19 @@ private:
     }
 
     bool stmt_if(VARIANT* p){
+        // The parser accepts `if then` without an expression.  In that case p is
+        // the top of the VM stack and p + 1 points past m_s.size() into
+        // uninitialized reserved capacity.  Its stale contents used to decide
+        // the branch (and could even be a dangling VT_BYREF), making malformed
+        // scripts intermittently succeed or crash.  Report the missing operand
+        // through the normal error path instead of reading it.
+        if(p >= &m_s.back()){
+            m_err->m_hr = DISP_E_TYPEMISMATCH;
+            m_mode = &CProcessor::clock_throw_;
+            --m_pc;
+            return false;
+        }
+
         VARIANT* pv = p+1;
 
         if(pv->vt == (VT_BYREF|VT_VARIANT)) pv = pv->pvarVal;
